@@ -39,13 +39,25 @@ export interface QuoteSimulationResult {
 
 export interface PublicOrderStatusResponse {
 	order_code: string;
+	client_name_masked: string;
 	status: OrderStatus;
+	status_label: string;
+	status_description: string;
+	progress_percent: number;
 	report_type: ReportType;
 	package_type: PackageType;
 	deadline_at: string;
 	estimated_total_idr: number | null;
+	urgency_level: string | null;
+	estimated_pages: number | null;
+	outline_chapters: string[];
+	qa_score: number | null;
+	needs_client_confirmation_count: number;
 	has_docx: boolean;
+	generated_docx_filename: string | null;
+	created_at: string;
 	updated_at: string;
+	completed_at: string | null;
 }
 
 export interface OrderStatusMeta {
@@ -228,15 +240,36 @@ export const ORDER_STATUS_META: Record<OrderStatus, OrderStatusMeta> = {
 	}
 };
 
+export const DEMO_ORDER_PHONE = '081234567890';
+
 export const DEMO_ORDER_STATUS: PublicOrderStatusResponse = {
-	order_code: 'DFM-2612-DEMO',
+	order_code: 'DF-261227-DEMO',
+	client_name_masked: 'B*** S***',
 	status: 'qa_review',
+	status_label: 'Audit Kualitas (QA)',
+	status_description:
+		'Dokumen sedang dicek kerapian margin, daftar isi, typo, dan kelengkapan data.',
+	progress_percent: 74,
 	report_type: 'pkl',
 	package_type: 'paket_lengkap',
-	deadline_at: '2026-12-29T10:00:00.000Z',
+	deadline_at: '2026-12-30T10:00:00.000Z',
 	estimated_total_idr: 165_000,
+	urgency_level: 'reguler',
+	estimated_pages: 32,
+	outline_chapters: [
+		'BAB 1 — PENDAHULUAN',
+		'BAB 2 — PROFIL PERUSAHAAN / INSTANSI',
+		'BAB 3 — PELAKSANAAN PKL',
+		'BAB 4 — HASIL DAN PEMBAHASAN',
+		'BAB 5 — PENUTUP'
+	],
+	qa_score: 96,
+	needs_client_confirmation_count: 1,
 	has_docx: true,
-	updated_at: '2026-12-26T02:00:00.000Z'
+	generated_docx_filename: 'Laporan_PKL_DF-261227-DEMO.docx',
+	created_at: '2026-12-26T08:00:00.000Z',
+	updated_at: '2026-12-27T02:00:00.000Z',
+	completed_at: null
 };
 
 /**
@@ -314,21 +347,63 @@ export function formatShortDate(iso: string): string {
 	}).format(date);
 }
 
+export function normalizePhoneDigits(phone: string): string {
+	return phone.replace(/\D/g, '');
+}
+
 export function isValidOrderCode(code: string): boolean {
-	return /^DFM-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(code.trim().toUpperCase());
+	const normalized = code.trim().toUpperCase();
+	return (
+		/^DF-[A-Z0-9]{6}-[A-Z0-9]{4}$/.test(normalized) ||
+		/^DFM-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(normalized)
+	);
+}
+
+export class OrderLookupError extends Error {
+	status?: number;
+	code?: string;
+	retryAfterSecs?: number;
+
+	constructor(message: string, options?: { status?: number; code?: string; retryAfterSecs?: number }) {
+		super(message);
+		this.name = 'OrderLookupError';
+		this.status = options?.status;
+		this.code = options?.code;
+		this.retryAfterSecs = options?.retryAfterSecs;
+	}
+}
+
+interface BackendErrorEnvelope {
+	error?: {
+		code?: string;
+		message?: string;
+	};
 }
 
 export async function fetchOrderStatus(
 	orderCode: string,
-	apiBaseUrl: string
+	phone: string,
+	apiBaseUrl: string,
+	fetchImpl: typeof fetch = fetch
 ): Promise<PublicOrderStatusResponse> {
 	const normalized = orderCode.trim().toUpperCase();
 	if (!normalized) {
-		throw new Error('Masukkan kode order terlebih dahulu.');
+		throw new OrderLookupError('Masukkan kode order terlebih dahulu.', {
+			status: 400,
+			code: 'bad_request'
+		});
 	}
 
-	if (normalized === DEMO_ORDER_STATUS.order_code) {
+	if (normalized === DEMO_ORDER_STATUS.order_code || normalized === 'DFM-2612-DEMO') {
 		return DEMO_ORDER_STATUS;
+	}
+
+	const trimmedPhone = phone.trim();
+	if (normalizePhoneDigits(trimmedPhone).length < 8) {
+		throw new OrderLookupError(
+			'Nomor telepon / WhatsApp wajib diisi (minimal 8 digit) untuk verifikasi order.',
+			{ status: 400, code: 'bad_request' }
+		);
 	}
 
 	const base = apiBaseUrl.trim().replace(/\/+$/, '');
@@ -336,32 +411,85 @@ export async function fetchOrderStatus(
 	const timeoutId = setTimeout(() => controller.abort(), 8000);
 
 	try {
-		const res = await fetch(`${base}/api/v1/public/orders/${encodeURIComponent(normalized)}`, {
-			method: 'GET',
-			headers: { Accept: 'application/json' },
+		const res = await fetchImpl(`${base}/api/v1/public/orders/${encodeURIComponent(normalized)}`, {
+			method: 'POST',
+			headers: {
+				'Content-Type': 'application/json',
+				Accept: 'application/json'
+			},
+			body: JSON.stringify({ phone: trimmedPhone }),
 			signal: controller.signal
 		});
 
-		if (res.status === 404) {
-			throw new Error(`Kode order ${normalized} tidak ditemukan. Periksa kembali format DFM-XXXX-XXXX.`);
-		}
-
 		if (!res.ok) {
-			throw new Error('Server status sedang sibuk. Coba beberapa saat lagi atau gunakan DFM-2612-DEMO untuk pratinjau.');
+			let payload: BackendErrorEnvelope | null = null;
+			try {
+				payload = (await res.json()) as BackendErrorEnvelope;
+			} catch {
+				payload = null;
+			}
+
+			const retryHeader = res.headers.get('Retry-After');
+			const retryAfterSecs = retryHeader ? Number.parseInt(retryHeader, 10) : undefined;
+			const parsedRetry =
+				retryAfterSecs !== undefined && Number.isFinite(retryAfterSecs) && retryAfterSecs > 0
+					? retryAfterSecs
+					: undefined;
+
+			const serverMessage = payload?.error?.message?.trim();
+			const serverCode = payload?.error?.code?.trim();
+
+			if (res.status === 400) {
+				throw new OrderLookupError(
+					serverMessage ||
+						'Nomor telepon / WhatsApp wajib diisi (minimal 8 digit) untuk verifikasi order.',
+					{ status: 400, code: serverCode || 'bad_request' }
+				);
+			}
+
+			if (res.status === 404) {
+				throw new OrderLookupError(
+					serverMessage || 'Order tidak ditemukan atau nomor telepon tidak cocok.',
+					{ status: 404, code: serverCode || 'not_found' }
+				);
+			}
+
+			if (res.status === 429) {
+				throw new OrderLookupError(
+					serverMessage ||
+						(parsedRetry
+							? `Terlalu banyak permintaan cek order. Coba lagi dalam ${parsedRetry} detik.`
+							: 'Terlalu banyak permintaan cek order. Coba lagi beberapa saat lagi.'),
+					{
+						status: 429,
+						code: serverCode || 'too_many_requests',
+						retryAfterSecs: parsedRetry
+					}
+				);
+			}
+
+			throw new OrderLookupError(
+				serverMessage ||
+					`Server status sedang sibuk. Coba beberapa saat lagi atau gunakan ${DEMO_ORDER_STATUS.order_code} untuk pratinjau.`,
+				{ status: res.status, code: serverCode || 'upstream_error' }
+			);
 		}
 
 		return (await res.json()) as PublicOrderStatusResponse;
 	} catch (err) {
+		if (err instanceof OrderLookupError) {
+			throw err;
+		}
 		if (err instanceof DOMException && err.name === 'AbortError') {
-			throw new Error('Koneksi ke server melebihi batas waktu. Coba lagi atau lihat contoh DFM-2612-DEMO.');
+			throw new OrderLookupError(
+				`Koneksi ke server melebihi batas waktu. Coba lagi atau lihat contoh ${DEMO_ORDER_STATUS.order_code}.`,
+				{ code: 'timeout' }
+			);
 		}
-		if (err instanceof Error && err.message.startsWith('Kode order')) {
-			throw err;
-		}
-		if (err instanceof Error && err.message.startsWith('Server status')) {
-			throw err;
-		}
-		throw new Error('Tidak dapat terhubung ke server status saat ini. Coba DFM-2612-DEMO untuk melihat contoh pelacakan.');
+		throw new OrderLookupError(
+			`Tidak dapat terhubung ke server status saat ini. Pastikan CORS mengizinkan domain ini atau coba ${DEMO_ORDER_STATUS.order_code} untuk pratinjau.`,
+			{ code: 'network_error' }
+		);
 	} finally {
 		clearTimeout(timeoutId);
 	}
