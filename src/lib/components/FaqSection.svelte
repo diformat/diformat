@@ -24,7 +24,7 @@
 		},
 		{
 			q: 'Bagaimana cara memantau progres order tanpa login?',
-			a: 'Setelah mengirim order lewat form publik, kamu akan mendapatkan kode tracking berformat DFM-XXXX-XXXX. Masukkan kode tersebut pada bagian Cek Order di halaman ini untuk melihat posisi tahap pengerjaan secara real-time.'
+			a: 'Setelah mengirim order lewat form publik, kamu akan mendapatkan kode tracking berformat DF-YYMMDD-XXXX. Masukkan kode tersebut bersama nomor WhatsApp yang dipakai saat order pada bagian Cek Order di halaman ini untuk melihat progres, skor QA, dan daftar bab secara real-time.'
 		}
 	];
 

@@ -11,7 +11,7 @@ Dibangun mengikuti sistem desain resmi **Cobalt Fold V1.0** dari organisasi [`di
 - **Transformasi Before–After** — perbandingan interaktif naskah mentah vs hasil `.docx` rapi (Heading native, Daftar Isi otomatis, dan *section break* Romawi `i, ii, iii` / Arab `1, 2, 3`).
 - **Katalog Layanan & Alur 7 Tahap** — PKL/Prakerin, KKN, LPJ Kegiatan/Organisasi, serta laporan akademik dengan 4 gerbang persetujuan manusia.
 - **Simulator Estimasi Harga Interaktif** — mengikuti rumus transparan `calculate_quote` dari [`diformat/dashboard`](https://github.com/diformat/dashboard) (Paket Rapi & Paket Lengkap).
-- **Cek Status Order Non-PII** — terhubung ke endpoint publik `GET /api/v1/public/orders/{order_code}` tanpa membuka data pribadi klien, dilengkapi mode contoh `DFM-2612-DEMO`.
+- **Cek Status Order Non-PII** — terhubung langsung ke endpoint publik `POST /api/v1/public/orders/{order_code}` dengan verifikasi nomor WhatsApp (menampilkan progres persentase, skor QA, dan daftar bab tanpa membuka PII penuh), dilengkapi mode contoh `DF-261227-DEMO`.
 - **SEO, Aksesibilitas & Performa Statis** — output *prerendered* (`@sveltejs/adapter-static`) siap deploy ke Cloudflare Workers Static Assets / Pages.
 
 ## Tech Stack
