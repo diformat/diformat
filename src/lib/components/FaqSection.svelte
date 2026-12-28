@@ -25,6 +25,10 @@
 		{
 			q: 'Bagaimana cara memantau progres order tanpa login?',
 			a: 'Setelah mengirim order lewat form publik, kamu akan mendapatkan kode tracking berformat DF-YYMMDD-XXXX. Masukkan kode tersebut bersama nomor WhatsApp yang dipakai saat order pada bagian Cek Order di halaman ini untuk melihat progres, skor QA, dan daftar bab secara real-time.'
+		},
+		{
+			q: 'Saya masih ragu isi form sendiri — bisa pesan langsung ke admin?',
+			a: 'Boleh banget! Kamu tidak wajib langsung mengisi form web. Sapa admin langsung lewat WhatsApp Business (+62 831-9978-2730) atau DM Instagram resmi @diformat.id untuk tanya-tanya, kirim panduan, dan sepakati estimasi sebelum mulai pengerjaan.'
 		}
 	];
 
