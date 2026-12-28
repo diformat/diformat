@@ -1,4 +1,10 @@
 <script lang="ts">
+	import {
+		INSTAGRAM_HANDLE,
+		INSTAGRAM_URL,
+		WHATSAPP_DISPLAY,
+		buildWhatsAppUrl
+	} from '#lib/contacts.ts';
 	import { ArrowRight, Check, FileCheck2, ShieldCheck } from 'lucide-svelte';
 
 	const marginDots = [
@@ -79,6 +85,29 @@
 						Lihat Before–After
 					</a>
 				</div>
+
+				<p class="hero-stagger mt-4 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs leading-relaxed" style="color: var(--ink-muted);">
+					<span>Lebih tenang ngobrol dulu sama admin?</span>
+					<a
+						id="hero-link-whatsapp"
+						href={buildWhatsAppUrl()}
+						target="_blank"
+						rel="noopener noreferrer"
+						class="font-semibold text-[#059669] underline decoration-[#059669]/30 underline-offset-2 transition-colors hover:decoration-[#059669] dark:text-[#34D399] dark:decoration-[#34D399]/30 dark:hover:decoration-[#34D399]"
+					>
+						WhatsApp {WHATSAPP_DISPLAY}
+					</a>
+					<span aria-hidden="true">·</span>
+					<a
+						id="hero-link-instagram"
+						href={INSTAGRAM_URL}
+						target="_blank"
+						rel="noopener noreferrer"
+						class="font-semibold text-[#2563EB] underline decoration-[#2563EB]/30 underline-offset-2 transition-colors hover:decoration-[#2563EB] dark:text-[#93C5FD] dark:decoration-[#93C5FD]/30 dark:hover:decoration-[#93C5FD]"
+					>
+						Instagram {INSTAGRAM_HANDLE}
+					</a>
+				</p>
 
 				<!-- Concise Spec Strip -->
 				<dl

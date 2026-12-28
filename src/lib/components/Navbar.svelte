@@ -8,6 +8,7 @@
 		{ label: 'Layanan', href: '#layanan' },
 		{ label: 'Alur Kerja', href: '#alur' },
 		{ label: 'Harga', href: '#harga' },
+		{ label: 'Kontak', href: '#kontak' },
 		{ label: 'Cek Order', href: '#cek-order' },
 		{ label: 'FAQ', href: '#faq' }
 	];

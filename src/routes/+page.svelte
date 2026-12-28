@@ -7,6 +7,7 @@
 	import ServicesSection from '#lib/components/ServicesSection.svelte';
 	import PipelineSection from '#lib/components/PipelineSection.svelte';
 	import PricingSection from '#lib/components/PricingSection.svelte';
+	import HumanOrderSection from '#lib/components/HumanOrderSection.svelte';
 	import OrderTrackerSection from '#lib/components/OrderTrackerSection.svelte';
 	import FaqSection from '#lib/components/FaqSection.svelte';
 	import FooterSection from '#lib/components/FooterSection.svelte';
@@ -229,6 +230,7 @@
 		<ServicesSection onSelectReportType={handleSelectReportType} />
 		<PipelineSection />
 		<PricingSection bind:selectedReportType />
+		<HumanOrderSection />
 		<OrderTrackerSection />
 		<FaqSection />
 	</main>
