@@ -58,6 +58,7 @@ jobs:
           test -f build/index.html
           test -f build/favicon.svg
           test -f build/robots.txt
+          test -f build/sitemap.xml
           ls -lh build/
 
   release:
