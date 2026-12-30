@@ -2,8 +2,12 @@
 	"$schema": "./node_modules/wrangler/config-schema.json",
 	"name": "diformat-landing",
 	"compatibility_date": "2026-12-01",
+	"build": {
+		"command": "bun run build"
+	},
 	"assets": {
 		"directory": "./build",
 		"not_found_handling": "404-page"
-	}
+	},
+	"previews": {}
 }
